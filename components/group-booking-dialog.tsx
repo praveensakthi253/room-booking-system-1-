@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { createGroupBooking } from "@/lib/data"
+import { toDateKey } from "@/lib/booking-rules"
 import { Users, Plus, X, Mail } from "lucide-react"
 import type { Participant } from "@/lib/types"
 
@@ -78,7 +79,7 @@ export function GroupBookingDialog({ roomId, roomName, date, timeSlot, onBooking
           userId: user.id,
           roomId,
           roomName,
-          date: date.toISOString().split("T")[0],
+          date: toDateKey(date),
           timeSlot,
           status: "confirmed",
           price: 0, // This would be calculated in a real app
@@ -97,7 +98,7 @@ export function GroupBookingDialog({ roomId, roomName, date, timeSlot, onBooking
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to create group booking. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to create group booking. Please try again.",
         variant: "destructive",
       })
     } finally {

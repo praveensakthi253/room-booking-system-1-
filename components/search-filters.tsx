@@ -123,8 +123,8 @@ export function SearchFilters({
                 <Calendar
                   mode="single"
                   selected={date || undefined}
-                  onSelect={setDate}
-                  initialFocus
+                  onSelect={(d) => setDate(d ?? null)}
+                  autoFocus
                   className="bg-[#0a1629]"
                 />
               </PopoverContent>

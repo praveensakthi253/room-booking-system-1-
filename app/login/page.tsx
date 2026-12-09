@@ -15,6 +15,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { useToast } from "@/hooks/use-toast"
 import { Eye, EyeOff, Lock, Mail, GraduationCap, Users } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { safeRedirectPath } from "@/lib/safe-redirect"
 
 export default function LoginPage() {
   const router = useRouter()
@@ -77,24 +78,17 @@ export default function LoginPage() {
     setError("")
 
     try {
-      // Construct email based on role if not already set
-      let email = formData.email
-      if (!email.includes("@")) {
-        email = `${email}@${formData.role === "staff" ? "staff" : "student"}.uow.edu.au`
-      }
+      // Accept a bare username as well as a full UOW email address
+      const email = formData.email.includes("@") ? formData.email : `${formData.email}@uow.edu.au`
 
-      await login(email, formData.password)
+      const signedIn = await login(email, formData.password)
 
-      toast({
-        title: "Login Successful",
-        description: `You have been successfully logged in as ${formData.role}.`,
-      })
-
-      // Redirect based on role
-      if (formData.role === "staff") {
+      // Redirect by the account's real role, not the role picked on the form,
+      // and only to a path inside this site (blocks ?redirect=https://other-site)
+      if (signedIn.role === "staff") {
         router.push("/staff-dashboard")
       } else {
-        router.push(redirectPath !== "/" ? redirectPath : "/student-portal")
+        router.push(safeRedirectPath(redirectPath) ?? "/student-portal")
       }
     } catch (error) {
       setError("Invalid credentials. Please try again.")
@@ -191,9 +185,6 @@ export default function LoginPage() {
                     <Label htmlFor="password" className="text-white">
                       Password
                     </Label>
-                    <Link href="/forgot-password" className="text-sm text-blue-400 hover:text-blue-300">
-                      Forgot password?
-                    </Link>
                   </div>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/50 h-4 w-4" />
@@ -243,10 +234,7 @@ export default function LoginPage() {
                 </div>
               </div>
               <div className="text-center text-white/70 text-sm">
-                Don't have an account?{" "}
-                <Link href="/register" className="text-blue-400 hover:text-blue-300">
-                  Register
-                </Link>
+                Accounts are issued by UOW IT Services.
               </div>
             </CardFooter>
           </Card>

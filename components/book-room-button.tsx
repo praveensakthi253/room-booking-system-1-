@@ -8,54 +8,66 @@ import { useAuth } from "@/contexts/auth-context"
 import { LoginRequiredModal } from "@/components/login-required-modal"
 import { useToast } from "@/hooks/use-toast"
 import { createBooking } from "@/lib/data"
-import { useRouter } from "next/navigation"
+import { toDateKey } from "@/lib/booking-rules"
 
 interface BookRoomButtonProps {
   roomId: string
+  roomName: string
+  date: Date
+  timeSlot: string | null
   className?: string
+  disabled?: boolean
+  onBookingComplete?: () => void
   children: React.ReactNode
 }
 
-export function BookRoomButton({ roomId, className, children }: BookRoomButtonProps) {
+export function BookRoomButton({
+  roomId,
+  roomName,
+  date,
+  timeSlot,
+  className,
+  disabled = false,
+  onBookingComplete,
+  children,
+}: BookRoomButtonProps) {
   const { isAuthenticated, user } = useAuth()
   const [showLoginModal, setShowLoginModal] = useState(false)
   const [isBooking, setIsBooking] = useState(false)
   const { toast } = useToast()
-  const router = useRouter()
 
   const handleBookRoom = async () => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated || !user) {
       setShowLoginModal(true)
+      return
+    }
+    if (!timeSlot) {
+      toast({ title: "Choose a time slot", description: "Pick a time slot before booking.", variant: "destructive" })
       return
     }
 
     setIsBooking(true)
     try {
-      // In a real app, we would collect more booking details
-      // For demo, we'll create a booking with default values
-      if (user) {
-        await createBooking({
-          userId: user.id,
-          roomId: roomId,
-          roomName: `Room ${roomId}`, // This would come from the room data
-          date: new Date().toISOString().split("T")[0],
-          timeSlot: "2:00 PM - 4:00 PM",
-          status: "confirmed",
-          price: 0,
-        })
+      // The data layer sets the room name and price from the room record
+      await createBooking({
+        userId: user.id,
+        roomId,
+        roomName,
+        date: toDateKey(date),
+        timeSlot,
+        status: "confirmed",
+        price: 0,
+      })
 
-        toast({
-          title: "Booking Confirmed",
-          description: "Your room has been successfully booked.",
-        })
-
-        // Redirect to bookings page
-        router.push("/bookings")
-      }
+      toast({
+        title: "Booking Confirmed",
+        description: `${roomName} is booked for ${timeSlot}.`,
+      })
+      onBookingComplete?.()
     } catch (error) {
       toast({
         title: "Booking Failed",
-        description: "There was an error booking the room. Please try again.",
+        description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       })
     } finally {
@@ -65,7 +77,7 @@ export function BookRoomButton({ roomId, className, children }: BookRoomButtonPr
 
   return (
     <>
-      <Button className={className} onClick={handleBookRoom} disabled={isBooking}>
+      <Button className={className} onClick={handleBookRoom} disabled={disabled || isBooking}>
         {isBooking ? (
           <>
             <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white mr-2"></div>

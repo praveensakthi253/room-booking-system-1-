@@ -1,4 +1,18 @@
 import type { Room, Booking, WaitlistEntry, Participant, Notification } from "./types"
+import { canCancel, toDateKey, validateBooking, type Actor } from "./booking-rules"
+
+// In-memory mock data: it resets when the page reloads. A production version would use a database.
+
+/** YYYY-MM-DD for today plus `days`, so the demo always has upcoming and past bookings. */
+function daysFromToday(days: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  return toDateKey(d)
+}
+
+function newId(prefix: string): string {
+  return `${prefix}-${globalThis.crypto.randomUUID()}`
+}
 
 // Mock rooms data
 const rooms: Room[] = [
@@ -111,11 +125,11 @@ const rooms: Room[] = [
 const bookings: Booking[] = [
   {
     id: "booking1",
-    userId: "user1",
+    userId: "student-1",
     roomId: "room1",
     roomName: "Collaborative Study Room 101",
-    date: "2023-05-20",
-    timeSlot: "10:00 AM - 12:00 PM",
+    date: daysFromToday(2),
+    timeSlot: "11:00 AM - 1:00 PM",
     status: "confirmed",
     price: 0,
     createdAt: "2023-05-15",
@@ -142,11 +156,11 @@ const bookings: Booking[] = [
   },
   {
     id: "booking2",
-    userId: "user1",
+    userId: "student-1",
     roomId: "room3",
     roomName: "Media Lab 305",
-    date: "2023-05-22",
-    timeSlot: "2:00 PM - 4:00 PM",
+    date: daysFromToday(5),
+    timeSlot: "1:00 PM - 3:00 PM",
     status: "confirmed",
     price: 5,
     createdAt: "2023-05-16",
@@ -154,11 +168,11 @@ const bookings: Booking[] = [
   },
   {
     id: "booking3",
-    userId: "user1",
+    userId: "student-1",
     roomId: "room2",
     roomName: "Quiet Study Room 202",
-    date: "2023-05-18",
-    timeSlot: "9:00 AM - 10:00 AM",
+    date: daysFromToday(-3),
+    timeSlot: "9:00 AM - 11:00 AM",
     status: "completed",
     price: 0,
     createdAt: "2023-05-10",
@@ -170,7 +184,7 @@ const bookings: Booking[] = [
 const notifications: Notification[] = [
   {
     id: "notification1",
-    userId: "user1",
+    userId: "student-1",
     title: "Room Available",
     message: "Media Lab 305 is now available for the time slot you requested.",
     type: "waitlist",
@@ -180,7 +194,7 @@ const notifications: Notification[] = [
   },
   {
     id: "notification2",
-    userId: "user1",
+    userId: "student-1",
     title: "Booking Invitation",
     message: "John Doe has invited you to join a group booking for Collaborative Study Room 101.",
     type: "booking",
@@ -212,32 +226,39 @@ export async function getUserBookings(userId: string): Promise<Booking[]> {
   return bookings.filter((booking) => booking.userId === userId)
 }
 
-// Create a new booking
+// Create a new booking. Throws with a user-facing message when the booking breaks a rule.
 export async function createBooking(booking: Omit<Booking, "id" | "createdAt">): Promise<Booking> {
   // Simulate API delay
   await new Promise((resolve) => setTimeout(resolve, 500))
 
+  const room = rooms.find((r) => r.id === booking.roomId)
+  if (!room) throw new Error("Room not found")
+  const partySize = 1 + (booking.participants?.length ?? 0)
+  const problem = validateBooking({ room, date: booking.date, timeSlot: booking.timeSlot, partySize }, bookings)
+  if (problem) throw new Error(problem)
+
   const newBooking: Booking = {
     ...booking,
-    id: `booking${Math.floor(Math.random() * 1000)}`,
-    createdAt: new Date().toISOString().split("T")[0],
+    roomName: room.name,
+    price: room.price,
+    status: "confirmed",
+    id: newId("booking"),
+    createdAt: toDateKey(new Date()),
   }
 
   bookings.push(newBooking)
   return newBooking
 }
 
-// Cancel a booking
-export async function cancelBooking(bookingId: string): Promise<boolean> {
+// Cancel a booking. Students can cancel only their own bookings; staff can cancel any.
+export async function cancelBooking(bookingId: string, actor: Actor): Promise<void> {
   // Simulate API delay
   await new Promise((resolve) => setTimeout(resolve, 500))
 
-  const bookingIndex = bookings.findIndex((booking) => booking.id === bookingId)
-  if (bookingIndex !== -1) {
-    bookings[bookingIndex].status = "cancelled"
-    return true
-  }
-  return false
+  const booking = bookings.find((b) => b.id === bookingId)
+  if (!booking) throw new Error("Booking not found")
+  if (!canCancel(booking, actor)) throw new Error("You can't cancel this booking")
+  booking.status = "cancelled"
 }
 
 // Join waitlist for a room
@@ -255,8 +276,8 @@ export async function joinWaitlist(
 
   const newWaitlistEntry: WaitlistEntry = {
     ...waitlistEntry,
-    id: `waitlist${Math.floor(Math.random() * 1000)}`,
-    createdAt: new Date().toISOString().split("T")[0],
+    id: newId("waitlist"),
+    createdAt: toDateKey(new Date()),
     notified: false,
   }
 
@@ -292,25 +313,13 @@ export async function createGroupBooking(
   booking: Omit<Booking, "id" | "createdAt">,
   participants: Omit<Participant, "id" | "addedAt">[],
 ): Promise<Booking> {
-  // Simulate API delay
-  await new Promise((resolve) => setTimeout(resolve, 500))
-
   const newParticipants: Participant[] = participants.map((participant) => ({
     ...participant,
-    id: `participant${Math.floor(Math.random() * 1000)}`,
-    addedAt: new Date().toISOString().split("T")[0],
+    id: newId("participant"),
+    addedAt: toDateKey(new Date()),
   }))
 
-  const newBooking: Booking = {
-    ...booking,
-    id: `booking${Math.floor(Math.random() * 1000)}`,
-    createdAt: new Date().toISOString().split("T")[0],
-    isGroupBooking: true,
-    participants: newParticipants,
-  }
-
-  bookings.push(newBooking)
-  return newBooking
+  return createBooking({ ...booking, isGroupBooking: true, participants: newParticipants })
 }
 
 // Add participant to booking
@@ -328,8 +337,8 @@ export async function addParticipantToBooking(
 
   const newParticipant: Participant = {
     ...participant,
-    id: `participant${Math.floor(Math.random() * 1000)}`,
-    addedAt: new Date().toISOString().split("T")[0],
+    id: newId("participant"),
+    addedAt: toDateKey(new Date()),
   }
 
   if (!bookings[bookingIndex].participants) {

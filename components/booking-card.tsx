@@ -8,6 +8,8 @@ import type { Booking } from "@/lib/types"
 import { Calendar, Clock, MapPin, CheckCircle, XCircle, AlertCircle } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cancelBooking } from "@/lib/data"
+import { useAuth } from "@/contexts/auth-context"
+import { useState } from "react"
 
 interface BookingCardProps {
   booking: Booking
@@ -17,11 +19,15 @@ interface BookingCardProps {
 
 export function BookingCard({ booking, isPast = false, compact = false }: BookingCardProps) {
   const { toast } = useToast()
+  const { user } = useAuth()
+  const [status, setStatus] = useState<Booking["status"]>(booking.status)
 
   const handleCancelBooking = async () => {
+    if (!user) return
     if (confirm("Are you sure you want to cancel this booking?")) {
       try {
-        await cancelBooking(booking.id)
+        await cancelBooking(booking.id, user)
+        setStatus("cancelled")
         toast({
           title: "Booking Cancelled",
           description: "Your booking has been successfully cancelled.",
@@ -29,7 +35,7 @@ export function BookingCard({ booking, isPast = false, compact = false }: Bookin
       } catch (error) {
         toast({
           title: "Error",
-          description: "Failed to cancel booking. Please try again.",
+          description: error instanceof Error ? error.message : "Failed to cancel booking. Please try again.",
           variant: "destructive",
         })
       }
@@ -37,7 +43,7 @@ export function BookingCard({ booking, isPast = false, compact = false }: Bookin
   }
 
   const getStatusIcon = () => {
-    switch (booking.status) {
+    switch (status) {
       case "confirmed":
         return <CheckCircle className="h-4 w-4 text-green-400" />
       case "cancelled":
@@ -50,7 +56,7 @@ export function BookingCard({ booking, isPast = false, compact = false }: Bookin
   }
 
   const getStatusColor = () => {
-    switch (booking.status) {
+    switch (status) {
       case "confirmed":
         return "bg-green-500/20 text-green-400 border-green-500/30"
       case "cancelled":
@@ -80,7 +86,7 @@ export function BookingCard({ booking, isPast = false, compact = false }: Bookin
           <Badge className={getStatusColor()}>
             <span className="flex items-center">
               {getStatusIcon()}
-              <span className="ml-1">{booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}</span>
+              <span className="ml-1">{status.charAt(0).toUpperCase() + status.slice(1)}</span>
             </span>
           </Badge>
         </div>
@@ -96,7 +102,7 @@ export function BookingCard({ booking, isPast = false, compact = false }: Bookin
           <Badge className={getStatusColor()}>
             <span className="flex items-center">
               {getStatusIcon()}
-              <span className="ml-1">{booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}</span>
+              <span className="ml-1">{status.charAt(0).toUpperCase() + status.slice(1)}</span>
             </span>
           </Badge>
         </div>
@@ -124,7 +130,7 @@ export function BookingCard({ booking, isPast = false, compact = false }: Bookin
         )}
       </CardContent>
       <CardFooter>
-        {!isPast && booking.status === "confirmed" && (
+        {!isPast && status === "confirmed" && (
           <Button
             variant="outline"
             className="w-full border-white/10 text-white hover:bg-white/10"
@@ -133,7 +139,7 @@ export function BookingCard({ booking, isPast = false, compact = false }: Bookin
             <XCircle className="mr-2 h-4 w-4" /> Cancel Booking
           </Button>
         )}
-        {isPast && booking.status === "completed" && (
+        {isPast && status === "completed" && (
           <Button variant="outline" className="w-full border-white/10 text-white hover:bg-white/10">
             Book Again
           </Button>

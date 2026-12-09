@@ -2,7 +2,6 @@ import Image from "next/image"
 import Link from "next/link"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { BookRoomButton } from "@/components/book-room-button"
 import type { Room } from "@/lib/types"
 import { Users, MapPin, Star } from "lucide-react"
 
@@ -80,9 +79,10 @@ export function RoomGrid({ rooms, isLoading }: RoomGridProps) {
             <Button variant="outline" className="border-white/10 text-white hover:bg-white/10" asChild>
               <Link href={`/room/${room.id}`}>View Details</Link>
             </Button>
-            <BookRoomButton className="bg-blue-600 hover:bg-blue-700 text-white" roomId={room.id}>
-              Book Now
-            </BookRoomButton>
+            {/* Booking needs a date and time slot, which are chosen on the room page */}
+            <Button className="bg-blue-600 hover:bg-blue-700 text-white" asChild>
+              <Link href={`/room/${room.id}`}>{room.available ? "Book Now" : "Join Waitlist"}</Link>
+            </Button>
           </CardFooter>
         </Card>
       ))}

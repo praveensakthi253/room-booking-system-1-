@@ -54,12 +54,6 @@ export default function ManageRoomsPage() {
                 <p className="text-white/70 mt-1">Create, edit, and manage all rooms</p>
               </div>
               <div className="mt-4 md:mt-0">
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white" asChild>
-                  <Link href="/create-room">
-                    <Plus className="mr-2 h-4 w-4" />
-                    Create Room
-                  </Link>
-                </Button>
               </div>
             </div>
 
@@ -166,13 +160,7 @@ export default function ManageRoomsPage() {
             ) : (
               <div className="text-center py-12 bg-white/5 rounded-lg border border-white/10">
                 <h3 className="text-white text-xl font-semibold mb-2">No rooms found</h3>
-                <p className="text-white/70 mb-6">Try adjusting your search criteria or create a new room.</p>
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white" asChild>
-                  <Link href="/create-room">
-                    <Plus className="mr-2 h-4 w-4" />
-                    Create Room
-                  </Link>
-                </Button>
+                <p className="text-white/70 mb-6">Try adjusting your search criteria.</p>
               </div>
             )}
           </div>

@@ -1,200 +1,102 @@
-# University of Wollongong Room Booking System
+# UOW Room Booking System
 
-A complete room booking system prototype for the University of Wollongong, built with Next.js, React, and Tailwind CSS.
+A room booking web app for University of Wollongong students and staff. Students find study rooms, book a time slot, invite others to a group booking, and join a waitlist when a room is full. Staff see every booking and manage rooms.
+
+It is a front-end prototype built with Next.js 15, React 19, TypeScript and Tailwind CSS. Booking rules and sign-in are kept in small, tested modules so they can move to a server later without changes.
+
+![Book a Room page](docs/book-a-room.jpg)
 
 ## Features
 
-### Staff Features (Admin Panel)
-- Staff login (hardcoded user with role "staff")
-- Dashboard for staff
-- Create a room (form with room name, capacity, price, date/time, promo code)
-- Launch a room (set available for booking)
-- Edit a room (change price, date/time, promo code, capacity)
-- Delete a room
-- View all room bookings made by students
+**Students**
+- Browse and search rooms by name, location, capacity and type
+- Pick a date and a time slot, then book; past dates and slots are blocked
+- Group bookings with invited participants, checked against room capacity
+- Waitlist for rooms that are not open for booking
+- Upcoming and past bookings, with cancellation of your own bookings
 
-### Student Features
-- Student login (hardcoded user with role "student")
-- Dashboard for students
-- View list of available rooms
-- Book one or more rooms
-- Modify a booking
-- Cancel a booking
+**Staff**
+- Staff dashboard, all-bookings view and room management
+- Can cancel any confirmed booking
 
-## Tech Stack
+**Booking rules** (`lib/booking-rules.ts`)
+- No overlapping bookings for the same room; back-to-back slots are allowed
+- Bookings must start in the future and last at most 4 hours
+- Party size must fit the room's capacity
+- Students can cancel only their own confirmed bookings; staff can cancel any
 
-- Next.js 14 with App Router
-- React 18
-- Tailwind CSS for styling
-- shadcn/ui components
-- Client-side data storage with mock data
+![Double booking blocked](docs/double-booking-blocked.jpg)
 
-## Setup Instructions
+## Getting started
 
-### Prerequisites
-- Node.js 18.17 or later
-- npm or yarn
+Requirements: Node.js 20 or later.
 
-### Installation
-
-1. Clone the repository:
-\`\`\`bash
-git clone https://github.com/yourusername/uow-room-booking.git
-cd uow-room-booking
-\`\`\`
-
-2. Install dependencies:
-\`\`\`bash
+```bash
 npm install
-# or
-yarn install
-\`\`\`
+npm run dev        # http://localhost:3000
+```
 
-3. Run the development server:
-\`\`\`bash
-npm run dev
-# or
-yarn dev
-\`\`\`
+Other commands:
 
-4. Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```bash
+npm test           # unit tests (Vitest)
+npm run typecheck  # TypeScript, strict mode
+npm run build      # production build
+npm start          # serve the production build
+```
 
-## Demo Walkthrough
+### Demo accounts
 
-1. **Login**:
-   - Staff login: staff@uow.edu.au / staff123
-   - Student login: student@uow.edu.au / student123
+| Role | Email | Password |
+|---|---|---|
+| Student | student@uow.edu.au | demo123 |
+| Staff | staff@uow.edu.au | demo123 |
 
-2. **Staff Dashboard**:
-   - View overview statistics
-   - Manage rooms (create, edit, delete)
-   - View all bookings
+These accounts exist only in this prototype (see the security notes below).
 
-3. **Student Dashboard**:
-   - View available rooms
-   - Book rooms
-   - Manage existing bookings
+## Project structure
 
-## Project Structure
+```
+app/                  Pages (Next.js App Router)
+  book/               Room search and listing
+  room/[id]/          Room details, date and slot picker, booking
+  bookings/           A user's upcoming and past bookings
+  staff-dashboard/    Staff overview (staff only)
+  bookings-admin/     All bookings (staff only)
+  manage-rooms/       Room management (staff only)
+components/           Booking, waitlist, calendar and layout components
+contexts/             Sign-in state (auth-context.tsx)
+lib/
+  booking-rules.ts    Pure booking validation and permission rules
+  demo-accounts.ts    Demo accounts and credential check
+  safe-redirect.ts    Allows only same-site redirects after sign-in
+  data.ts             In-memory mock data layer
+tests/                Vitest unit tests for the modules above
+```
 
-- `/app`: Next.js App Router pages and layouts
-- `/components`: Reusable React components
-- `/lib`: Utility functions and mock data
-- `/public`: Static assets
+## Security notes
 
-## Project Report
+This is a front-end prototype with no server, so it is not a secure system. What it does, and what a production version would need:
 
-### System Features
+| Area | In this prototype | Needed for production |
+|---|---|---|
+| Sign-in | Fixed demo accounts; passwords checked against salted SHA-256 hashes with a constant-time comparison; one generic error for a wrong email or password | Server-side authentication (for example UOW single sign-on) with a slow password hash such as Argon2 or bcrypt, rate limiting and lockout |
+| Roles | The browser stores only an account id; role and permissions are rebuilt from the account record, so editing `localStorage` cannot grant staff access | Role checks on every server request; the client UI is never the access control |
+| Redirects | `?redirect=` after sign-in accepts only same-site paths, which blocks open-redirect phishing links | Same |
+| Data | In-memory mock data that resets on reload | A database with server-side validation of every booking rule |
+| Headers | `X-Frame-Options: DENY`, `nosniff`, a strict referrer policy and a permissions policy | Add a Content Security Policy and HSTS |
+| Dependencies | `npm audit` reports 0 known vulnerabilities; Next.js is on a release patched for CVE-2025-66478 | Automated dependency updates |
 
-The UOW Room Booking System provides a comprehensive solution for managing room bookings at the university. The system has two main user roles: staff and students.
+## Changelog
 
-Staff members can:
-- Create new rooms with details like name, capacity, price, and availability
-- Launch rooms to make them available for booking
-- Edit room details including price and capacity
-- Delete rooms from the system
-- View all bookings made by students
-
-Students can:
-- View all available rooms
-- Book rooms for specific dates and times
-- Apply promo codes for discounts
-- Modify their existing bookings
-- Cancel bookings when needed
-
-### User Roles and Access
-
-The system implements role-based access control:
-
-1. **Staff Role**:
-   - Full administrative access
-   - Can manage all rooms and view all bookings
-   - Access to the staff dashboard
-
-2. **Student Role**:
-   - Limited access to booking functionality
-   - Can only view available rooms
-   - Can manage their own bookings
-   - Access to the student dashboard
-
-### Technologies Used
-
-- **Next.js**: For server-side rendering and routing
-- **React**: For building the user interface
-- **Tailwind CSS**: For styling
-- **shadcn/ui**: For UI components
-- **Client-side storage**: For persisting user sessions and data
-
-### How the System Works
-
-1. **Authentication**:
-   - Users log in with their credentials
-   - The system verifies their role and redirects them to the appropriate dashboard
-   - User sessions are maintained using localStorage
-
-2. **Room Management**:
-   - Staff can create, edit, and delete rooms
-   - Rooms can be launched or kept as drafts
-   - Promo codes can be applied to rooms for discounts
-
-3. **Booking Process**:
-   - Students browse available rooms
-   - They select a room to book
-   - They can apply promo codes for discounts
-   - They confirm the booking
-   - The booking is added to their list of bookings
-
-4. **Booking Management**:
-   - Students can view their bookings
-   - They can modify bookings (apply promo codes)
-   - They can cancel bookings
-
-### Database Schema
-
-The system uses a client-side data store with the following structure:
-
-\`\`\`
-Users:
-- id: string
-- name: string
-- email: string
-- role: 'staff' | 'student'
-
-Rooms:
-- id: string
-- name: string
-- capacity: number
-- price: number
-- datetime: string
-- isLaunched: boolean
-- promoCode?: string
-- promoDiscount?: number
-
-Bookings:
-- id: string
-- studentId: string
-- studentName: string
-- roomId: string
-- roomName: string
-- bookingDatetime: string
-- price: number
-- createdAt: string
-\`\`\`
-
-### Project Limitations and Future Improvements
-
-**Current Limitations**:
-- Data is stored client-side and is not persistent across browser sessions
-- Limited user management (hardcoded users)
-- No real-time updates or notifications
-- Limited validation and error handling
-
-**Future Improvements**:
-- Implement a backend server with a real database
-- Add user registration and management
-- Implement real-time updates using WebSockets
-- Add email notifications for bookings
-- Implement a calendar view for room availability
-- Add reporting and analytics features for staff
-- Implement a more sophisticated promo code system
-- Add payment processing integration
+**v1.0.0 (December 2026)**: cleanup and fixes on the original prototype.
+- Fixed a fresh `npm install` failing on a React 19 peer dependency conflict; removed 33 unused UI components and their packages, and pinned versions instead of `latest`
+- Upgraded Next.js from 15.2.4 to a release patched for CVE-2025-66478, and patched the bundled PostCSS
+- Turned off `ignoreBuildErrors` and fixed the type errors it was hiding
+- Sign-in no longer accepts any password, and the role no longer comes from whether the email contains "staff"; removed a role switch that let any user become staff
+- Fixed an open redirect in `/login?redirect=`
+- "Book Now" now books the date and slot the user picked; before, it always booked today at 2 to 4 PM, under the name "Room room1"
+- Added double-booking, past-slot, capacity and duration checks, and an ownership check on cancellation
+- Dates now use local time: a same-day booking showed as past, and dates could shift by a day for users east of UTC
+- Removed links to pages that did not exist
+- Added unit tests and a GitHub Actions workflow that type-checks, tests and builds every push

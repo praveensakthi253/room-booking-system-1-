@@ -86,12 +86,6 @@ export default function StaffDashboardPage() {
                 <p className="text-white/70 mt-1">Welcome back, {user?.name}</p>
               </div>
               <div className="mt-4 md:mt-0 flex gap-3">
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white" asChild>
-                  <Link href="/create-room">
-                    <Plus className="mr-2 h-4 w-4" />
-                    Create Room
-                  </Link>
-                </Button>
                 <Button variant="outline" className="border-white/10 text-white hover:bg-white/10" asChild>
                   <Link href="/manage-rooms">
                     <Building className="mr-2 h-4 w-4" />
@@ -300,11 +294,6 @@ export default function StaffDashboardPage() {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
-                      <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white justify-start" asChild>
-                        <Link href="/create-room">
-                          <Plus className="mr-2 h-4 w-4" /> Create New Room
-                        </Link>
-                      </Button>
                       <Button className="w-full bg-[#0d2240] hover:bg-[#0a1629] text-white justify-start" asChild>
                         <Link href="/manage-rooms">
                           <Building className="mr-2 h-4 w-4" /> Manage Rooms
@@ -313,11 +302,6 @@ export default function StaffDashboardPage() {
                       <Button className="w-full bg-[#0d2240] hover:bg-[#0a1629] text-white justify-start" asChild>
                         <Link href="/bookings-admin">
                           <Calendar className="mr-2 h-4 w-4" /> View Bookings
-                        </Link>
-                      </Button>
-                      <Button className="w-full bg-[#0d2240] hover:bg-[#0a1629] text-white justify-start" asChild>
-                        <Link href="/reports">
-                          <LayoutDashboard className="mr-2 h-4 w-4" /> Generate Reports
                         </Link>
                       </Button>
                     </div>

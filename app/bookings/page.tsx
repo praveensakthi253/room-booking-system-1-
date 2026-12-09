@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BookingCard } from "@/components/booking-card"
 import { useAuth } from "@/contexts/auth-context"
 import { getUserBookings } from "@/lib/data"
+import { isUpcoming } from "@/lib/booking-rules"
 import type { Booking } from "@/lib/types"
 import { PageTitle } from "@/components/page-title"
 import { Calendar, Clock } from "lucide-react"
@@ -41,17 +42,9 @@ export default function BookingsPage() {
     fetchBookings()
   }, [isAuthenticated, user])
 
-  const currentDate = new Date()
-
-  const upcomingBookings = bookings.filter((booking) => {
-    const bookingDate = new Date(booking.date)
-    return bookingDate >= currentDate
-  })
-
-  const pastBookings = bookings.filter((booking) => {
-    const bookingDate = new Date(booking.date)
-    return bookingDate < currentDate
-  })
+  const now = new Date()
+  const upcomingBookings = bookings.filter((booking) => isUpcoming(booking, now))
+  const pastBookings = bookings.filter((booking) => !isUpcoming(booking, now))
 
   if (showLoginModal) {
     return <LoginRequiredModal onClose={() => setShowLoginModal(false)} redirectPath="/bookings" />

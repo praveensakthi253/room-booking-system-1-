@@ -277,7 +277,7 @@ export default function HomePage() {
               <h4 className="text-slate-900 dark:text-white font-semibold mb-4">Information</h4>
               <ul className="space-y-2 text-sm">
                 <li>
-                  <Link href="/about" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                  <Link href="/about-uow" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
                     About
                   </Link>
                 </li>
@@ -292,8 +292,8 @@ export default function HomePage() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/campus-life" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-                    Campus Life
+                  <Link href="/resources" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                    Resources
                   </Link>
                 </li>
               </ul>

@@ -13,6 +13,7 @@ import {
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { joinWaitlist } from "@/lib/data"
+import { toDateKey } from "@/lib/booking-rules"
 import { AlertCircle, Clock } from "lucide-react"
 
 interface WaitlistButtonProps {
@@ -51,7 +52,7 @@ export function WaitlistButton({ roomId, roomName, date, timeSlot, className }: 
         userId: user.id,
         userName: user.name,
         userEmail: user.email,
-        date: date.toISOString().split("T")[0],
+        date: toDateKey(date),
         timeSlot,
       })
 

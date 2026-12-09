@@ -306,11 +306,8 @@ export default function RoomDetailPage() {
                       mode="single"
                       selected={selectedDate}
                       onSelect={(date) => date && setSelectedDate(date)}
+                      disabled={{ before: new Date() }}
                       className="bg-white dark:bg-[#0a1629] rounded-md p-3 border border-slate-200 dark:border-white/10"
-                      classNames={{
-                        day_selected: "bg-blue-600 text-white",
-                        day_today: "bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white",
-                      }}
                     />
                   </div>
 
@@ -339,6 +336,9 @@ export default function RoomDetailPage() {
                       <BookRoomButton
                         className="w-full bg-blue-600 hover:bg-blue-700 text-white"
                         roomId={room.id}
+                        roomName={room.name}
+                        date={selectedDate}
+                        timeSlot={selectedTimeSlot}
                         disabled={!selectedTimeSlot}
                         onBookingComplete={handleBookingComplete}
                       >

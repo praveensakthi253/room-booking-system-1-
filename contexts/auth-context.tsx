@@ -4,8 +4,8 @@ import type React from "react"
 import { createContext, useContext, useState, useEffect } from "react"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
+import { findAccountById, permissionsFor, verifyCredentials, type DemoAccount } from "@/lib/demo-accounts"
 
-// Update the User type to include profilePicture
 export type User = {
   id: string
   name: string
@@ -14,8 +14,8 @@ export type User = {
   department?: string
   studentId?: string
   staffId?: string
-  permissions?: string[]
-  profilePicture?: string // Add this field
+  permissions: string[]
+  profilePicture?: string
 }
 
 type AuthContextType = {
@@ -23,109 +23,83 @@ type AuthContextType = {
   isAuthenticated: boolean
   isStaff: boolean
   isStudent: boolean
-  login: (email: string, password: string) => Promise<void>
+  /** Signs in and returns the signed-in user. Throws on invalid credentials. */
+  login: (email: string, password: string) => Promise<User>
   logout: () => void
-  switchRole: () => void
   hasPermission: (permission: string) => boolean
   updateProfilePicture: (pictureUrl: string) => void
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
-// Define staff permissions
-const STAFF_PERMISSIONS = [
-  "view_all_bookings",
-  "manage_rooms",
-  "approve_bookings",
-  "create_rooms",
-  "edit_rooms",
-  "delete_rooms",
-  "generate_reports",
-]
+const SESSION_KEY = "uow-booking-session"
 
-// Define student permissions
-const STUDENT_PERMISSIONS = ["book_rooms", "view_own_bookings", "cancel_own_bookings", "view_resources"]
+// Only the account id and the profile picture are kept in the browser.
+// Role and permissions are always rebuilt from the account record, so editing
+// localStorage cannot turn a student session into a staff one.
+type StoredSession = { accountId: string; profilePicture?: string }
+
+function toUser(account: DemoAccount, profilePicture?: string): User {
+  return {
+    id: account.id,
+    name: account.name,
+    email: account.email,
+    role: account.role,
+    department: account.department,
+    studentId: account.studentId,
+    staffId: account.staffId,
+    permissions: permissionsFor(account.role),
+    profilePicture,
+  }
+}
+
+function saveSession(session: StoredSession) {
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
   const { toast } = useToast()
   const router = useRouter()
 
-  // Check for existing user session on mount
+  // Restore a saved session on mount
   useEffect(() => {
-    const storedUser = localStorage.getItem("user")
-    if (storedUser) {
-      try {
-        const parsedUser = JSON.parse(storedUser)
-        setUser(parsedUser)
-        setIsAuthenticated(true)
-      } catch (error) {
-        console.error("Failed to parse stored user:", error)
-        localStorage.removeItem("user")
+    localStorage.removeItem("user") // session format of earlier versions, which stored the role itself
+    const raw = localStorage.getItem(SESSION_KEY)
+    if (!raw) return
+    try {
+      const session = JSON.parse(raw) as StoredSession
+      const account = typeof session.accountId === "string" ? findAccountById(session.accountId) : undefined
+      if (account) {
+        setUser(toUser(account, session.profilePicture))
+      } else {
+        localStorage.removeItem(SESSION_KEY)
       }
+    } catch {
+      localStorage.removeItem(SESSION_KEY)
     }
   }, [])
 
-  // In the AuthProvider component, update the login function to include a default profile picture
-  const login = async (email: string, password: string): Promise<void> => {
-    // For demo purposes, accept any email/password combination
-    // In a real app, this would validate against a backend
-
-    // Validate minimum password length
-    if (password.length < 6) {
-      throw new Error("Password must be at least 6 characters")
+  const login = async (email: string, password: string): Promise<User> => {
+    const account = await verifyCredentials(email, password)
+    if (!account) {
+      throw new Error("Invalid email or password")
     }
 
-    // Extract name from email (before the @ symbol)
-    const name = email
-      .split("@")[0]
-      .split(".")
-      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-      .join(" ")
-
-    // Determine role based on email
-    const role = email.includes("staff") ? "staff" : "student"
-
-    // Assign permissions based on role
-    const permissions = role === "staff" ? STAFF_PERMISSIONS : STUDENT_PERMISSIONS
-
-    // Create a user object with role-specific fields
-    const newUser: User = {
-      id: Math.random().toString(36).substring(2, 9),
-      name,
-      email,
-      role,
-      permissions,
-      profilePicture: null, // Initialize with no profile picture
-      ...(role === "student"
-        ? {
-            studentId: `S${Math.floor(10000000 + Math.random() * 90000000)}`,
-            department: "Computer Science",
-          }
-        : {
-            staffId: `E${Math.floor(10000 + Math.random() * 90000)}`,
-            department: "Information Technology Services",
-          }),
-    }
-
-    // Store user in localStorage
-    localStorage.setItem("user", JSON.stringify(newUser))
-
-    // Update state
-    setUser(newUser)
-    setIsAuthenticated(true)
+    const signedIn = toUser(account)
+    saveSession({ accountId: account.id })
+    setUser(signedIn)
 
     toast({
       title: "Login Successful",
-      description: `Welcome, ${name}. You are logged in as ${role}.`,
+      description: `Welcome, ${account.name}. You are logged in as ${account.role}.`,
     })
+    return signedIn
   }
 
   const logout = () => {
-    localStorage.removeItem("user")
+    localStorage.removeItem(SESSION_KEY)
     setUser(null)
-    setIsAuthenticated(false)
     toast({
       title: "Logged Out",
       description: "You have been successfully logged out.",
@@ -133,86 +107,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.push("/")
   }
 
-  // Function to switch between staff and student roles for demo purposes
-  const switchRole = () => {
-    if (!user) return
-
-    const newRole = user.role === "student" ? "staff" : "student"
-    const newPermissions = newRole === "staff" ? STAFF_PERMISSIONS : STUDENT_PERMISSIONS
-
-    const newUser: User = {
-      ...user,
-      role: newRole,
-      permissions: newPermissions,
-      ...(newRole === "student"
-        ? {
-            studentId: `S${Math.floor(10000000 + Math.random() * 90000000)}`,
-            department: "Computer Science",
-            staffId: undefined,
-          }
-        : {
-            staffId: `E${Math.floor(10000 + Math.random() * 90000)}`,
-            department: "Information Technology Services",
-            studentId: undefined,
-          }),
-    }
-
-    localStorage.setItem("user", JSON.stringify(newUser))
-    setUser(newUser)
-
-    toast({
-      title: "Role Switched",
-      description: `You are now logged in as ${newRole}.`,
-    })
-
-    // Redirect based on new role
-    if (newRole === "staff") {
-      router.push("/staff-dashboard")
-    } else {
-      router.push("/student-portal")
-    }
-  }
-
-  // Check if user has a specific permission
   const hasPermission = (permission: string): boolean => {
-    if (!user || !user.permissions) return false
-    return user.permissions.includes(permission)
+    return user ? user.permissions.includes(permission) : false
   }
 
-  // Add a new function to update the profile picture
   const updateProfilePicture = (pictureUrl: string) => {
     if (!user) return
-
-    const updatedUser = {
-      ...user,
-      profilePicture: pictureUrl,
-    }
-
-    // Update localStorage
-    localStorage.setItem("user", JSON.stringify(updatedUser))
-
-    // Update state
-    setUser(updatedUser)
-
+    saveSession({ accountId: user.id, profilePicture: pictureUrl })
+    setUser({ ...user, profilePicture: pictureUrl })
     toast({
       title: "Profile Picture Updated",
       description: "Your profile picture has been successfully updated.",
     })
   }
 
-  // Update the AuthContext value to include the updateProfilePicture function
   return (
     <AuthContext.Provider
       value={{
         user,
-        isAuthenticated,
-        isStaff: isAuthenticated && user?.role === "staff",
-        isStudent: isAuthenticated && user?.role === "student",
+        isAuthenticated: user !== null,
+        isStaff: user?.role === "staff",
+        isStudent: user?.role === "student",
         login,
         logout,
-        switchRole,
         hasPermission,
-        updateProfilePicture, // Add this function
+        updateProfilePicture,
       }}
     >
       {children}
