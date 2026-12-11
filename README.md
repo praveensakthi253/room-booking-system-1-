@@ -2,7 +2,7 @@
 
 A room booking web app for University of Wollongong students and staff. Students find study rooms, book a time slot, invite others to a group booking, and join a waitlist when a room is full. Staff see every booking and manage rooms.
 
-It is a front-end prototype built with Next.js 15, React 19, TypeScript and Tailwind CSS. Booking rules and sign-in are kept in small, tested modules so they can move to a server later without changes.
+It is a front-end prototype built with Next.js 15, React 19, TypeScript and Tailwind CSS. I started it as a quick prototype, then came back to review it properly: I found and fixed several security and booking bugs (listed in the changelog below), and moved the booking rules and sign-in into small, tested modules so they can move to a server later without changes.
 
 ![Book a Room page](docs/book-a-room.jpg)
 
